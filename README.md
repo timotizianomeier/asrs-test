@@ -55,7 +55,7 @@ the rule. See [`tests/`](tests/).
 
 ## Development
 
-Requires Node 22 or later.
+Requires Node 24 (see `.node-version`).
 
 ```sh
 npm install      # install dependencies
