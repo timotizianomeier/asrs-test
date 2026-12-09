@@ -45,8 +45,8 @@ test("the site works under its own Content-Security-Policy", async ({ page }) =>
   await page.goto("/");
   await page.goto("/test");
   for (let item = 1; item <= 18; item++) {
+    // Waits for the question to appear; clicking an answer moves on by itself.
     await page.locator(`#q${item}`).getByLabel("Never", { exact: true }).check();
-    if (item < 18) await page.getByRole("button", { name: "Next" }).click();
   }
   await page.getByRole("button", { name: "Show my result" }).click();
   await expect(page.locator("#result")).toContainText("Screening score: 0 out of 6");

@@ -72,6 +72,7 @@ export const en: Messages = {
     progress: (current, total) => `Question ${current} of ${total}`,
     back: "Back",
     next: "Next",
+    autoAdvanceHint: "Choosing an answer takes you to the next question. Use Back to change an answer.",
   },
 
   result: {

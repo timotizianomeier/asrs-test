@@ -27,8 +27,8 @@ test("questionnaire", async ({ page }) => {
 test("result view (evidence section open)", async ({ page }) => {
   await page.goto("/test");
   for (let item = 1; item <= 18; item++) {
+    // Waits for the question to appear; clicking an answer moves on by itself.
     await page.locator(`#q${item}`).getByLabel("Often", { exact: true }).check();
-    if (item < 18) await page.getByRole("button", { name: "Next" }).click();
   }
   await page.getByRole("button", { name: "Show my result" }).click();
   await page.getByText("About the evidence").click();

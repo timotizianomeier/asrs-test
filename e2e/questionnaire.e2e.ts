@@ -2,12 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 const LABELS = ["Never", "Rarely", "Sometimes", "Often", "Very Often"];
 
-/** Answer the visible question, then press Enter to go on (keyboard path). */
-async function answer(page: Page, item: number, code: number, pressEnter: boolean) {
+/** Click an answer on the visible question; the page then moves on by itself. */
+async function answer(page: Page, item: number, code: number) {
   const question = page.locator(`#q${item}`);
   await expect(question).toBeVisible();
   await question.getByLabel(LABELS[code], { exact: true }).check();
-  if (pressEnter) await page.keyboard.press("Enter");
 }
 
 test("golden case: answers stay on the page, result shows the cited figures", async ({ page }) => {
@@ -16,7 +15,7 @@ test("golden case: answers stay on the page, result shows the cited figures", as
   // Golden case (brief 5.5): items 1–3 Sometimes, item 4 Often, rest Never.
   const golden = [2, 2, 2, 3, ...Array(14).fill(0)];
   for (let i = 0; i < 18; i++) {
-    await answer(page, i + 1, golden[i], i < 17);
+    await answer(page, i + 1, golden[i]); // waits for each question to appear
   }
 
   // From here on, no request may leave the page (brief: nothing is sent).
@@ -59,20 +58,33 @@ test("every page shows the test-version banner (until go-live)", async ({ page }
   }
 });
 
-test("one question at a time: Next unlocks after answering, Back returns", async ({ page }) => {
+test("clicking an answer moves on by itself; Back returns, Next keeps the answer", async ({ page }) => {
   await page.goto("/test");
+  await expect(page.getByText("Choosing an answer takes you to the next question")).toBeVisible();
   await expect(page.getByText("Question 1 of 18")).toBeVisible();
   await expect(page.locator("#q2")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 
-  const next = page.getByRole("button", { name: "Next" });
-  await expect(next).toBeDisabled();
-  await answer(page, 1, 1, false);
-  await expect(next).toBeEnabled();
-  await next.click();
-
+  await answer(page, 1, 1);
   await expect(page.getByText("Question 2 of 18")).toBeVisible();
   await expect(page.locator("#q1")).toBeHidden();
 
+  // Back to an answered question: answer kept, Next moves on without re-answering.
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.locator("#q1").getByLabel("Rarely", { exact: true })).toBeChecked();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Question 2 of 18")).toBeVisible();
+});
+
+test("keyboard: arrow keys change the answer without moving on, Enter moves on", async ({ page }) => {
+  await page.goto("/test");
+  await page.locator("#q1 input").first().focus();
+  await page.keyboard.press("ArrowDown"); // selects "Rarely"
+  await page.keyboard.press("ArrowDown"); // selects "Sometimes"
+  await page.waitForTimeout(600); // longer than the auto-advance delay
+  await expect(page.getByText("Question 1 of 18")).toBeVisible();
+  await expect(page.locator("#q1").getByLabel("Sometimes", { exact: true })).toBeChecked();
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Question 2 of 18")).toBeVisible();
 });

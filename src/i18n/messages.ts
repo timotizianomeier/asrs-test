@@ -39,6 +39,8 @@ export interface Messages {
     readonly progress: (current: number, total: number) => string;
     readonly back: string;
     readonly next: string;
+    /** Told up front because choosing an answer changes the screen (WCAG 3.2.2). */
+    readonly autoAdvanceHint: string;
   };
 
   /** Result view (brief 8.3). */

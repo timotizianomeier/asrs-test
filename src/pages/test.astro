@@ -21,6 +21,8 @@ const parts: { label: string; items: Item[] }[] = [
     enables the button and handles the submit in the browser.
   -->
   <form id="asrs-form">
+    <!-- Shown by the script: without it there is no auto-advance to explain. -->
+    <p id="auto-advance-hint" hidden>{t.test.autoAdvanceHint}</p>
     <div id="progress" hidden>
       <p id="progress-text"></p>
       <progress id="progress-bar" max={ITEMS.length} value="1" aria-hidden="true"></progress>
@@ -107,7 +109,25 @@ const parts: { label: string; items: Item[] }[] = [
 
   back.addEventListener("click", () => show(current - 1, true));
   next.addEventListener("click", () => show(current + 1, true));
-  form.addEventListener("change", updateButtons);
+
+  // Auto-advance: picking an answer with mouse or touch moves on by itself.
+  // Not with the keyboard: arrow keys change the selection with every press,
+  // so moving on would skip the question after the first press. Keyboard
+  // users press Enter instead (below). docs/decisions.md #22.
+  const AUTO_ADVANCE_MS = 300; // long enough to see the choice get selected
+  let lastInputWasPointer = false;
+  form.addEventListener("pointerdown", () => (lastInputWasPointer = true));
+  form.addEventListener("keydown", () => (lastInputWasPointer = false));
+
+  form.addEventListener("change", () => {
+    updateButtons();
+    if (!lastInputWasPointer || isLast()) return;
+    const answered = current;
+    setTimeout(() => {
+      // Only if still on that question (Back, Next or Enter may have been used meanwhile).
+      if (current === answered) show(answered + 1, true);
+    }, AUTO_ADVANCE_MS);
+  });
 
   // Enter on an answered question goes to the next one.
   form.addEventListener("keydown", (event) => {
@@ -142,5 +162,6 @@ const parts: { label: string; items: Item[] }[] = [
 
   progress.hidden = false;
   back.hidden = false;
+  form.querySelector<HTMLElement>("#auto-advance-hint")!.hidden = false;
   show(0, false);
 </script>
