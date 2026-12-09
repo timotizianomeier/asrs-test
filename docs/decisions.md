@@ -108,7 +108,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** Milestones 1–3 need no server at all.
 
 ## 15. Hosting: Cloudflare Pages now, Scaleway (EU) for the server function
-- Date: 2026-11-24 · Status: accepted; the "behind Cloudflare Access" part is superseded by #18
+- Date: 2026-11-24 · Status: accepted; the "behind Cloudflare Access" part is superseded by #18; the database is chosen in #26
 - **Decision:** The static site goes on Cloudflare Pages behind Cloudflare Access (only Timo can open it) until go-live. The stats function (milestone 4) is planned on Scaleway, an EU company with EU data centres.
 - **Why:** Cloudflare is free and the only free option found with a genuinely private test site. The static pages receive no answers, so US hosting is acceptable there if the privacy page names the host. The function receives health-related answers, so it should be with an EU company, outside the reach of US law such as the CLOUD Act; Scaleway's free function allowance covers this site.
 - **Alternatives:** GitHub Pages (always public on the free plan, no server functions); Netlify (password protection is paid); Infomaniak 🇨🇭 (about CHF 11/month); Bunny.net 🇪🇺 (about $1/month); a Hetzner server 🇪🇺 (about €6/month, self-maintained). Prices as checked on 2026-11-24.
@@ -188,3 +188,50 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Why:** The full text made a 6,257-character link; some email apps (e.g. desktop Outlook on Windows) reject or cut links over about 2,000 characters, with no error shown. Dropping only the answers still left about 3,100. The summary link is about 1,400 characters. The area counts are left out entirely rather than shown without their caveats (#8).
 - **Alternatives:** Full text (worked in Apple Mail, but fails elsewhere without any error); full text minus answers (still too long).
 - **Consequences:** The email alone doesn't carry the answers; users who want them download the PDF and attach it themselves. A unit test checks the link stays under 2,000 characters for every band.
+
+## 26. Stats: EU companies only, Scaleway function + Aiven database, all free
+- Date: 2026-12-09 · Status: accepted · Builds on #15
+- **Decision:** The opt-in answer stats go to one Scaleway Serverless Function (🇫🇷, Node 24) that writes to a Postgres database on Aiven's free plan (🇫🇮, region "Europe"). The function is written in TypeScript and reuses `src/lib/asrs` for checking and scoring. It lives in `server/`; the name `functions/` would be picked up by Cloudflare Pages.
+- **Why:** The answers are health-related. The brief asks for an EU/CH host, and an EU company is outside the US CLOUD Act. Both services are free: Scaleway's function allowance is 1M requests/month, and Aiven's free plan has no time limit and needs no card. TypeScript means the server checks answers with exactly the same rules as the site.
+- **Alternatives:**
+  - Cloudflare Pages Function + D1 with EU jurisdiction: free, same origin, no CORS. But Cloudflare is a US company.
+  - Scaleway Serverless SQL: about €0.10/month minimum.
+  - Scaleway Object Storage: no lasting free tier, awkward to count.
+  - A Python function: the scoring rules would exist twice.
+- **Consequences:**
+  - Two new accounts (Timo's).
+  - The function is on another origin: it needs CORS, and the CSP needs a `connect-src` entry.
+  - The database password is a secret in Scaleway.
+  - Aiven powers off a free database after long inactivity (with an email first).
+  - Scaleway does not document whether its platform logs keep client IPs. Check a real log line after deploying, and say so in the privacy text.
+  - Prices and limits as checked on 2026-12-09.
+
+## 27. The browser sends only { answers, lang }; the server works out the rest
+- Date: 2026-12-09 · Status: accepted · Deviates from brief (payload `{answers, screener, domains, lang, day}`)
+- **Decision:** The stats request body is exactly `{ answers: 18 codes 0–4, lang }`. Anything else is rejected, including extra fields. The server scores the answers itself and sets the day (UTC date, no time). It stores one row per submission: answers, screener, the two area counts, lang and day.
+- **Why:** Data minimisation. The scores can be worked out from the answers, so sending them only allows contradictory rows. A day set by the server can't be faked and doesn't depend on the user's clock. The error messages never repeat the input, so nothing sent can end up in a log through an error.
+- **Alternatives:** The brief's payload, with the server checking that the scores match (more code for the same data).
+- **Consequences:** `parseSubmission` and `toRecord` in `server/stats/submission.ts` are pure functions with tests. `LOCALES` is now a runtime list in `src/i18n/locales.ts`, so the server can check `lang` without loading all site text.
+
+## 28. Opt-in is a button on the result page
+- Date: 2026-12-09 · Status: accepted · Deviates from brief (an unchecked checkbox on the result page)
+- **Decision:** After the result is shown, a separate "share my answers anonymously" button, with a short text on exactly what is sent. Nothing is sent unless it is pressed.
+- **Why:** Consent is a separate, deliberate act, given after seeing the result. It isn't a box next to the main button, and the result never depends on it.
+- **Alternatives:** An unchecked checkbox on the result page (the brief), whose ticking then needs a second action to send; a checkbox next to "Show my result" (consent before seeing the result).
+- **Consequences:** The browser tests must show zero requests without the click, and exactly one request with exactly `{answers, lang}` after it.
+
+## 29. Stats are live on the public test site; test data is deleted before go-live
+- Date: 2026-12-09 · Status: accepted (risk accepted by Timo) · Extends #18
+- **Decision:** Once built, the share button also works on the public test site, before the ASRS permission and the privacy review.
+- **Why:** Timo's choice: it allows testing the whole flow for real.
+- **Alternatives:** Build the button but only switch it on at go-live (a build setting).
+- **Consequences:**
+  - Strangers who find the site could share real answers before a privacy page exists. The rows are anonymous (#27), which limits the harm.
+  - Until go-live, the button text says it's a test version and the data will be deleted.
+  - **Go-live checklist: delete all rows.**
+
+## 30. Page-view analytics postponed
+- Date: 2026-12-09 · Status: accepted · Deviates from brief (cookieless analytics in milestone 4)
+- **Decision:** No page-view analytics (Plausible, Umami, …) in milestone 4. Decide it together with the Privacy page in milestone 5.
+- **Why:** It is a separate topic from answer stats. It isn't needed before go-live, and it would add a third party to the CSP (#17).
+- **Consequences:** None until milestone 5.

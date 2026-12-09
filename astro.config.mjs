@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   // Languages the site supports. English is the default and has no URL
   // prefix (/test); later languages get one (/de/test, /fr/test).
-  // Keep in sync with the Locale type in src/i18n/index.ts.
+  // Keep in sync with LOCALES in src/i18n/locales.ts.
   i18n: {
     locales: ['en'],
     defaultLocale: 'en',
