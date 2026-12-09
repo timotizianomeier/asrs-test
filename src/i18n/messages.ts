@@ -47,6 +47,13 @@ export interface Messages {
     readonly sourceLabel: string;
   };
 
+  /** "Take your result with you" block under the result (milestone 3). */
+  readonly actions: {
+    readonly heading: string;
+    readonly email: string;
+    readonly note: string;
+  };
+
   /** Plain-text output for email and PDF (milestone 3). */
   readonly output: {
     readonly title: (date: Date) => string;

@@ -53,6 +53,12 @@ const parts: { label: string; items: Item[] }[] = [
 
   <!-- Filled in by the script after submit; answers never leave the page. -->
   <section id="result" hidden tabindex="-1"></section>
+
+  <section id="result-actions" hidden>
+    <h2>{t.actions.heading}</h2>
+    <p>{t.actions.note}</p>
+    <p><a class="button" id="email-link" href="#">{t.actions.email}</a></p>
+  </section>
 </BaseLayout>
 
 <script>
@@ -61,6 +67,8 @@ const parts: { label: string; items: Item[] }[] = [
   import { getMessages, type Locale } from "../i18n";
   import { scoreAnswers } from "../lib/asrs";
   import { renderResult } from "../scripts/renderResult";
+  import { formatResultText } from "../output/resultText";
+  import { buildMailtoLink } from "../output/mailto";
 
   const t = getMessages(document.documentElement.lang as Locale);
   const form = document.querySelector<HTMLFormElement>("#asrs-form")!;
@@ -118,6 +126,14 @@ const parts: { label: string; items: Item[] }[] = [
 
     const resultSection = document.querySelector<HTMLElement>("#result")!;
     renderResult(resultSection, result, t);
+
+    // "Take your result with you": the email draft is built here, in the browser.
+    const now = new Date();
+    document.querySelector<HTMLAnchorElement>("#email-link")!.href = buildMailtoLink(
+      t.output.title(now),
+      formatResultText(answers, t, now),
+    );
+    document.querySelector<HTMLElement>("#result-actions")!.hidden = false;
     form.hidden = true;
     document.querySelector<HTMLElement>("#instructions")!.hidden = true;
     resultSection.hidden = false;

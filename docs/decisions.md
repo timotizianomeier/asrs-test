@@ -148,3 +148,11 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Why:** The PDF can be printed and is cleaner than a printed web page. A print button would need its own print stylesheet and extra handling, such as opening collapsed sections for paper.
 - **Alternatives:** Print via the browser dialog (`window.print()`) with a print stylesheet, as in the brief.
 - **Consequences:** Browsers can still print the page from their own menu, unstyled for paper.
+
+## 21. Email via the user's own email app (mailto), with the full text
+- Date: 2026-11-24 · Status: accepted
+- **Decision:** "Open in my email app" is a `mailto:` link with no recipient. The subject is the result title with the date; the body is the full `formatResultText` output, including the answers appendix. For the golden case that is about 4,250 characters of text, which becomes a **6,257-character link** once encoded (every space becomes `%20`, every line break `%0D%0A`, and characters like — become 9). Without the appendix the link would still be about 3,100 characters.
+- **Why:** No server is involved: the draft is created in the user's own email app and sent by them (brief §6, preferred option). Keeping the full text means the email and the PDF match.
+- **Alternatives:** A shorter body (summary only, answers and sources in the PDF); the optional server-side "send to me" (milestone 6).
+- **Consequences:** Some email apps truncate or reject very long `mailto:` links (often quoted at about 2,000 characters), so judge the risk on the encoded length above, not the text length. Accepted for now; if it causes problems, drop the appendix from the email body first.
+- **Planned change (2026-12-09, after code review):** dropping the appendix is not enough (about 3,100 characters is still too long). With the PDF download (milestone 3, piece 3), the email becomes a short summary under 2,000 characters that points to the PDF for full details and the answers. This entry gets superseded then. The email passes through the user's own email provider, which the note next to the button says.

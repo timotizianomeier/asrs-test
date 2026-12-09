@@ -79,6 +79,14 @@ export const en: Messages = {
     sourceLabel: "Source:",
   },
 
+  actions: {
+    heading: "Take your result with you",
+    email: "Open in my email app",
+    note:
+      "This opens a draft in your own email app, with your result and answers. " +
+      "Add your own address and send it to yourself. Nothing is sent to this site.",
+  },
+
   output: {
     title: (date) =>
       `ASRS self-check: your result (${date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })})`,

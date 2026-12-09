@@ -36,6 +36,18 @@ test("golden case: answers stay on the page, result shows the cited figures", as
   await expect(result).toContainText("not a diagnosis");
   await expect(result.getByRole("link", { name: /Table 4/ })).toHaveAttribute("href", /doi\.org/);
 
+  // Email draft: built in the browser, contains the result and the answers appendix.
+  // Reading the href alone would pass even if the button stayed hidden.
+  await expect(page.locator("#result-actions")).toBeVisible();
+  const emailLink = page.getByRole("link", { name: "Open in my email app" });
+  await expect(emailLink).toBeVisible();
+  const href = await emailLink.getAttribute("href");
+  expect(href).toMatch(/^mailto:\?subject=/);
+  const body = new URLSearchParams(href!.slice("mailto:?".length)).get("body")!;
+  expect(body).toContain("Screening score: 4 out of 6");
+  expect(body).toContain("68.7%");
+  expect(body).toMatch(/4\. When you have a task .* — Often/);
+
   expect(new URL(page.url()).search).toBe(""); // no ?q1=… in the URL
   expect(requests).toEqual([]);
 });
