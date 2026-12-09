@@ -40,6 +40,12 @@ Source: Kessler et al. (2005), Table 4. See [`bands.ts`](src/lib/asrs/bands.ts).
 each 0–9, counting all 18 questions. This count can't establish a diagnosis or
 an ADHD type.
 
+**Taking the result along.** The result page can open a short summary as an
+email draft in the user's own email app (`mailto:`), or download the full
+result with all 18 answers as a PDF. Both are created in the browser; the PDF
+uses [jsPDF](https://github.com/parallax/jsPDF), loaded only on click. See
+[`src/output/`](src/output/).
+
 **Deliberately not shown:** a 0–72 total, percentiles, severity or type labels,
 and comparisons with other users. None of these is supported by the study.
 

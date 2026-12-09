@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const LABELS = ["Never", "Rarely", "Sometimes", "Often", "Very Often"];
@@ -35,7 +36,7 @@ test("golden case: answers stay on the page, result shows the cited figures", as
   await expect(result).toContainText("not a diagnosis");
   await expect(result.getByRole("link", { name: /Table 4/ })).toHaveAttribute("href", /doi\.org/);
 
-  // Email draft: built in the browser, contains the result and the answers appendix.
+  // Email draft: built in the browser; a short summary that points to the PDF.
   // Reading the href alone would pass even if the button stayed hidden.
   await expect(page.locator("#result-actions")).toBeVisible();
   const emailLink = page.getByRole("link", { name: "Open in my email app" });
@@ -45,7 +46,8 @@ test("golden case: answers stay on the page, result shows the cited figures", as
   const body = new URLSearchParams(href!.slice("mailto:?".length)).get("body")!;
   expect(body).toContain("Screening score: 4 out of 6");
   expect(body).toContain("68.7%");
-  expect(body).toMatch(/4\. When you have a task .* — Often/);
+  expect(body).toContain("download on the result page");
+  expect(body).not.toContain("When you have a task"); // the answers are in the PDF only
 
   expect(new URL(page.url()).search).toBe(""); // no ?q1=… in the URL
   expect(requests).toEqual([]);
@@ -88,3 +90,29 @@ test("keyboard: arrow keys change the answer without moving on, Enter moves on",
   await page.keyboard.press("Enter");
   await expect(page.getByText("Question 2 of 18")).toBeVisible();
 });
+
+test("Download PDF: a PDF of the result, built in the browser with code from this site only", async ({ page }) => {
+  await page.goto("/test");
+  for (let i = 1; i <= 18; i++) await answer(page, i, i <= 4 ? 3 : 0);
+  await page.getByRole("button", { name: "Show my result" }).click();
+
+  // From here on, record every request: the only one allowed is our own PDF code.
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+
+  const downloadStarted = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  const download = await downloadStarted;
+
+  expect(download.suggestedFilename()).toMatch(/^asrs-result-\d{4}-\d{2}-\d{2}\.pdf$/);
+  const pdf = readFileSync(await download.path()).toString("latin1");
+  expect(pdf.startsWith("%PDF-")).toBe(true);
+  expect(pdf).toContain("Screening score: 4 out of 6");
+
+  // Exactly one request: our own PDF code, loaded on click (not before). jsPDF's
+  // optional parts (html2canvas, DOMPurify, canvg) are built but must never load.
+  const origin = new URL(page.url()).origin;
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatch(new RegExp(`^${origin}/_astro/pdf\\.[\\w-]+\\.js$`));
+});
+

@@ -83,15 +83,20 @@ export const en: Messages = {
   actions: {
     heading: "Take your result with you",
     email: "Open in my email app",
+    pdf: "Download PDF",
     note:
-      "This opens a draft in your own email app, with your result and answers. " +
-      "Add your own address and send it to yourself. Nothing is sent to this site.",
+      "The email draft opens in your own email app with a short summary: add your own address " +
+      "and send it to yourself. The PDF has the full result and your answers. Both are created " +
+      "in your browser; nothing is sent to this site.",
   },
 
   output: {
     title: (date) =>
       `ASRS self-check: your result (${date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })})`,
     answersHeading: "Your answers (ASRS v1.1, past 6 months)",
+    fullResultInPdf:
+      "The full result, with the results by symptom area, the limits of the evidence and your " +
+      "answers, is in the PDF you can download on the result page.",
   },
 
   instructions:
@@ -172,7 +177,7 @@ export const en: Messages = {
       "in daily life, assessed by a clinician.",
     "A self-report count can't establish a diagnosis, and it can't tell which type of ADHD someone has.",
     "In the original study, single questions matched clinicians' ratings only moderately on average " +
-      "(Cohen's κ 0.16–0.81), and scoring the two areas separately predicted a diagnosis less well " +
+      "(Cohen's kappa 0.16–0.81), and scoring the two areas separately predicted a diagnosis less well " +
       "than the six-question screener.",
   ],
 

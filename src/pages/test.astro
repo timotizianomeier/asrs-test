@@ -59,7 +59,10 @@ const parts: { label: string; items: Item[] }[] = [
   <section id="result-actions" hidden>
     <h2>{t.actions.heading}</h2>
     <p>{t.actions.note}</p>
-    <p><a class="button" id="email-link" href="#">{t.actions.email}</a></p>
+    <p class="action-buttons">
+      <a class="button" id="email-link" href="#">{t.actions.email}</a>
+      <button type="button" id="pdf-button">{t.actions.pdf}</button>
+    </p>
   </section>
 </BaseLayout>
 
@@ -69,7 +72,7 @@ const parts: { label: string; items: Item[] }[] = [
   import { getMessages, type Locale } from "../i18n";
   import { scoreAnswers } from "../lib/asrs";
   import { renderResult } from "../scripts/renderResult";
-  import { formatResultText } from "../output/resultText";
+  import { summaryBlocks, toPlainText } from "../output/resultText";
   import { buildMailtoLink } from "../output/mailto";
 
   const t = getMessages(document.documentElement.lang as Locale);
@@ -148,16 +151,33 @@ const parts: { label: string; items: Item[] }[] = [
     renderResult(resultSection, result, t);
 
     // "Take your result with you": the email draft is built here, in the browser.
+    // Short summary only, so the link works in every email app (decisions #25).
     const now = new Date();
     document.querySelector<HTMLAnchorElement>("#email-link")!.href = buildMailtoLink(
       t.output.title(now),
-      formatResultText(answers, t, now),
+      toPlainText(summaryBlocks(answers, t, now)),
     );
+    finalAnswers = answers;
     document.querySelector<HTMLElement>("#result-actions")!.hidden = false;
     form.hidden = true;
     document.querySelector<HTMLElement>("#instructions")!.hidden = true;
     resultSection.hidden = false;
     resultSection.focus();
+  });
+
+  // "Download PDF": the PDF code (with jsPDF, ~340 KB) is only downloaded
+  // from this site on the first click; `import()` returns a Promise.
+  let finalAnswers: number[] = [];
+  const pdfButton = document.querySelector<HTMLButtonElement>("#pdf-button")!;
+  pdfButton.addEventListener("click", async () => {
+    pdfButton.disabled = true; // no double downloads while loading
+    try {
+      const { createResultPdf, pdfFileName } = await import("../output/pdf");
+      const now = new Date();
+      createResultPdf(finalAnswers, t, now).save(pdfFileName(now));
+    } finally {
+      pdfButton.disabled = false;
+    }
   });
 
   progress.hidden = false;

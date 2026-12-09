@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { getMessages } from "../../src/i18n";
-import { NEVER, OFTEN, SOMETIMES } from "../../src/lib/asrs";
-import { formatResultText } from "../../src/output/resultText";
+import { BANDS, NEVER, OFTEN, SOMETIMES } from "../../src/lib/asrs";
+import { buildMailtoLink } from "../../src/output/mailto";
+import { formatResultText, summaryBlocks, toPlainText } from "../../src/output/resultText";
 
 const t = getMessages("en");
 const DATE = new Date(2026, 10, 24); // 24 November 2026, local time
@@ -60,3 +61,43 @@ describe("formatResultText", () => {
     expect(() => formatResultText([...GOLDEN.slice(0, 17), 7], t, DATE)).toThrow(/item 18/);
   });
 });
+
+describe("summaryBlocks (the short email)", () => {
+  // One answer set per band: screener 0 (low), 2 (uncertain), 4 (positive).
+  const PER_BAND = [0, 2, 4].map((n) => [...Array(n).fill(OFTEN), ...Array(18 - n).fill(NEVER)]);
+
+  test("has the score, the band with its figures and source, and points to the PDF", () => {
+    const text = toPlainText(summaryBlocks(GOLDEN, t, DATE));
+    expect(text).toContain("Screening score: 4 out of 6");
+    expect(text).toContain("68.7%");
+    expect(text).toContain(t.sources["kessler2005-table4"].citation);
+    expect(text).toContain(t.notADiagnosis);
+    expect(text).toContain(t.output.fullResultInPdf);
+    expect(text).not.toContain(t.output.answersHeading);
+  });
+
+  test("covers all three bands, and every mailto: link stays under 2,000 characters", () => {
+    const seen = new Set<string>();
+    for (const answers of PER_BAND) {
+      const text = toPlainText(summaryBlocks(answers, t, DATE));
+      seen.add(BANDS.find((band) => text.includes(t.bands[band.id].title))!.id);
+      // The longest month name, so the date can't push a real link over the limit.
+      const link = buildMailtoLink(t.output.title(new Date(2026, 8, 30)), text);
+      expect(link.length).toBeLessThan(2000);
+    }
+    expect(seen.size).toBe(3);
+  });
+});
+
+test("toPlainText: blank line after the title and before headings and small print", () => {
+  const text = toPlainText([
+    { kind: "title", text: "T" },
+    { kind: "paragraph", text: "P" },
+    { kind: "heading", text: "H" },
+    { kind: "bullet", text: "B" },
+    { kind: "source", text: "S" },
+    { kind: "small", text: "X" },
+  ]);
+  expect(text).toBe("T\n\nP\n\nH\n- B\nS\n\nX");
+});
+

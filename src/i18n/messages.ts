@@ -53,13 +53,19 @@ export interface Messages {
   readonly actions: {
     readonly heading: string;
     readonly email: string;
+    readonly pdf: string;
     readonly note: string;
   };
 
-  /** Plain-text output for email and PDF (milestone 3). */
+  /**
+   * Email and PDF output (milestone 3). All site text must use only characters
+   * the PDF's standard fonts can show (decisions #24; tested).
+   */
   readonly output: {
     readonly title: (date: Date) => string;
     readonly answersHeading: string;
+    /** Last line of the short email summary. */
+    readonly fullResultInPdf: string;
   };
 
   /** Official instruction text shown above the questions. */

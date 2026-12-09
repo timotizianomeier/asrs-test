@@ -55,5 +55,10 @@ test("the site works under its own Content-Security-Policy", async ({ page }) =>
   const bodyFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   expect(bodyFont).toContain("system-ui");
 
+  // The PDF code is loaded on click; the CSP must allow it, and the download must work.
+  const downloadStarted = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect((await downloadStarted).suggestedFilename()).toMatch(/\.pdf$/);
+
   expect(violations).toEqual([]);
 });

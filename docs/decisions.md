@@ -150,12 +150,12 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** Browsers can still print the page from their own menu, unstyled for paper.
 
 ## 21. Email via the user's own email app (mailto), with the full text
-- Date: 2026-11-24 · Status: accepted
+- Date: 2026-11-24 · Status: superseded by #25 (the mailto approach stays; the body is now a short summary)
 - **Decision:** "Open in my email app" is a `mailto:` link with no recipient. The subject is the result title with the date; the body is the full `formatResultText` output, including the answers appendix. For the golden case that is about 4,250 characters of text, which becomes a **6,257-character link** once encoded (every space becomes `%20`, every line break `%0D%0A`, and characters like — become 9). Without the appendix the link would still be about 3,100 characters.
 - **Why:** No server is involved: the draft is created in the user's own email app and sent by them (brief §6, preferred option). Keeping the full text means the email and the PDF match.
 - **Alternatives:** A shorter body (summary only, answers and sources in the PDF); the optional server-side "send to me" (milestone 6).
 - **Consequences:** Some email apps truncate or reject very long `mailto:` links (often quoted at about 2,000 characters), so judge the risk on the encoded length above, not the text length. Accepted for now; if it causes problems, drop the appendix from the email body first. The email passes through the user's own email provider, which the note next to the button says.
-- **Planned change (2026-12-09, after code review):** dropping the appendix is not enough (about 3,100 characters is still too long). With the PDF download (milestone 3, piece 3), the email becomes a short summary under 2,000 characters that points to the PDF for full details and the answers. This entry gets superseded then.
+- **Planned change (2026-12-09, after code review):** dropping the appendix is not enough (about 3,100 characters is still too long). With the PDF download (milestone 3, piece 3), the email becomes a short summary under 2,000 characters that points to the PDF for full details and the answers. Done in #25. The full-text link did work in Apple Mail (tested 2026-12-09).
 
 ## 22. Auto-advance after an answer, for mouse and touch only
 - Date: 2026-12-09 · Status: accepted · Extends #11
@@ -163,3 +163,28 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Why:** Clicking Next after every answer was tedious (18 extra clicks). Arrow keys change a radio selection on every press, so auto-advancing on them would skip a question after the first press. WCAG 3.2.2 (On Input) asks that users are told in advance when input changes the screen, hence the hint.
 - **Alternatives:** Auto-advance for all input (breaks the keyboard); no auto-advance (the old behaviour); no delay (the jump feels like a glitch, and you can't see what you picked).
 - **Consequences:** The script tracks whether the last input was a pointer (`pointerdown` vs `keydown`). A pending advance is ignored if the user has moved on meanwhile, so Back, Next or Enter during the 300 ms can't skip a question. Without JavaScript nothing changes: the hint stays hidden and the plain form shows all questions.
+
+## 23. PDF built in the browser with jsPDF, loaded on click
+- Date: 2026-12-09 · Status: accepted
+- **Decision:** "Download PDF" creates the full result (the same blocks as the plain text, #19) as an A4 PDF in the browser with [jsPDF](https://github.com/parallax/jsPDF) (MIT). The PDF code, `src/output/pdf.ts` with jsPDF, is a separate file that the page loads from this site only on the first click (`import()`).
+- **Why:** No server sees the answers (brief §2.3). jsPDF handles line wrapping and page breaks, and needs no `eval`, so it works under the strict CSP (#17). Loading on click keeps the questionnaire script at 16 KB (6 KB gzipped).
+- **Alternatives:** Writing the PDF by hand with no dependencies (about 150 lines, easy to get subtly wrong: byte offsets, glyph widths); pdf-lib (no built-in line wrapping); print-to-PDF via the browser (#20).
+- **Consequences:**
+  - **The first runtime dependency.** The scoring module stays dependency-free (CI guard, #2).
+  - **Size:** the PDF file is about 400 KB (128 KB gzipped), downloaded only by people who click.
+  - jsPDF's optional parts (html2canvas, DOMPurify, canvg, about 380 KB) are built into `dist/` but never loaded. A browser test checks that the click loads exactly one file.
+  - One structure, `resultBlocks` in `src/output/resultText.ts`, now feeds both the plain text and the PDF. Each output only decides how a block looks.
+
+## 24. Site text only uses characters the PDF's standard fonts can show
+- Date: 2026-12-09 · Status: accepted
+- **Decision:** All site text stays within the Windows-1252 character set, which the PDF's built-in fonts (Helvetica) can show. That set covers ’ – — © and accented Latin letters. The one exception so far, "Cohen's κ", is now written "Cohen's kappa" on the page, in the email and in the PDF. A unit test fails if any message uses a character outside the set.
+- **Why:** Built-in fonts cost 0 KB. Embedding a font with κ would add about 50–300 KB per PDF and a font licence, for one Greek letter. Spelling it out keeps every output word for word the same (#19).
+- **Alternatives:** Embed an open-licence font (e.g. Noto Sans); replace κ in the PDF only (outputs would differ).
+- **Consequences:** A future translation with characters outside Windows-1252 (Greek, Cyrillic, Polish ł, …) will fail the test. It then needs an embedded font, or that language skips the PDF.
+
+## 25. The email is a short summary; the PDF has everything
+- Date: 2026-12-09 · Status: accepted · Supersedes #21
+- **Decision:** The `mailto:` body is the title, the not-a-diagnosis line, the screener score with its band, figures and source, and a line saying the full result is in the PDF. The results by symptom area, the evidence section and the answers are in the PDF only.
+- **Why:** The full text made a 6,257-character link; some email apps (e.g. desktop Outlook on Windows) reject or cut links over about 2,000 characters, with no error shown. Dropping only the answers still left about 3,100. The summary link is about 1,400 characters. The area counts are left out entirely rather than shown without their caveats (#8).
+- **Alternatives:** Full text (worked in Apple Mail, but fails elsewhere without any error); full text minus answers (still too long).
+- **Consequences:** The email alone doesn't carry the answers; users who want them download the PDF and attach it themselves. A unit test checks the link stays under 2,000 characters for every band.
