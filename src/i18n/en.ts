@@ -51,7 +51,7 @@ export const en: Messages = {
     // "takes about 5 minutes to complete".
     duration: "It takes about 5 minutes.",
     whyFreeHeading: "Free, with no business incentive",
-    // Must stay true to what the code does; update when usage counting (decisions #32) goes live.
+    // Must stay true to what the code does; update if statistics are ever added (decisions #33).
     whyFree:
       "Many ADHD test sites exist to sell you an app or an assessment. This one doesn't: no ads, " +
       "no accounts, no cookies. Your answers are scored in your browser and are not sent " +

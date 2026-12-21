@@ -108,7 +108,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** Milestones 1–3 need no server at all.
 
 ## 15. Hosting: Cloudflare Pages now, Scaleway (EU) for the server function
-- Date: 2026-11-24 · Status: accepted; the "behind Cloudflare Access" part is superseded by #18; the database is chosen in #26
+- Date: 2026-11-24 · Status: accepted; the "behind Cloudflare Access" part is superseded by #18; the Scaleway part is superseded by #33 (no server)
 - **Decision:** The static site goes on Cloudflare Pages behind Cloudflare Access (only Timo can open it) until go-live. The stats function (milestone 4) is planned on Scaleway, an EU company with EU data centres.
 - **Why:** Cloudflare is free and the only free option found with a genuinely private test site. The static pages receive no answers, so US hosting is acceptable there if the privacy page names the host. The function receives health-related answers, so it should be with an EU company, outside the reach of US law such as the CLOUD Act; Scaleway's free function allowance covers this site.
 - **Alternatives:** GitHub Pages (always public on the free plan, no server functions); Netlify (password protection is paid); Infomaniak 🇨🇭 (about CHF 11/month); Bunny.net 🇪🇺 (about $1/month); a Hetzner server 🇪🇺 (about €6/month, self-maintained). Prices as checked on 2026-11-24.
@@ -190,7 +190,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** The email alone doesn't carry the answers; users who want them download the PDF and attach it themselves. A unit test checks the link stays under 2,000 characters for every band.
 
 ## 26. Stats: EU companies only, Scaleway function + Aiven database, all free
-- Date: 2026-12-09 · Status: accepted, but it now counts usage events instead of storing answers (#32) · Builds on #15
+- Date: 2026-12-09 · Status: superseded by #33 (no stats, no server) · Built on #15
 - **Decision:** The opt-in answer stats go to one Scaleway Serverless Function (🇫🇷, Node 24) that writes to a Postgres database on Aiven's free plan (🇫🇮, region "Europe"). The function is written in TypeScript and reuses `src/lib/asrs` for checking and scoring. It lives in `server/`; the name `functions/` would be picked up by Cloudflare Pages.
 - **Why:** The answers are health-related. The brief asks for an EU/CH host, and an EU company is outside the US CLOUD Act. Both services are free: Scaleway's function allowance is 1M requests/month, and Aiven's free plan has no time limit and needs no card. TypeScript means the server checks answers with exactly the same rules as the site.
 - **Alternatives:**
@@ -237,7 +237,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** None until milestone 5.
 
 ## 31. Counter table: checked by the database, a writer that can only count
-- Date: 2026-12-21 · Status: accepted
+- Date: 2026-12-21 · Status: superseded by #33 (code removed; in git history, commit `3e9593e`)
 - **Decision:**
   - **The table:** `daily_counts (day, event, count)` in `server/stats/schema.sql`, with one row per UTC day and event.
   - **Database checks:** a CHECK allows only the five event names in `EVENTS` (a test keeps the two lists equal), and `count > 0`.
@@ -262,7 +262,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
     - It listens for pool errors, so a dropped idle connection can't crash the function.
 
 ## 32. Usage counts only; answers never leave the browser
-- Date: 2026-12-21 · Status: accepted (Timo's decision) · Supersedes #27–#30 · Deviates from brief §7 (opt-in sharing of answers)
+- Date: 2026-12-21 · Status: superseded by #33 · Superseded #27–#30
 - **Decision:**
   - **What is counted:** usage events, each one number per UTC day: `home_viewed`, `test_viewed`, `result_shown`, `email_clicked`, `pdf_downloaded`.
   - **What is sent:** the browser sends `{ event }` and nothing else. The server adds one to that day's counter.
@@ -287,3 +287,22 @@ rejected) · **Consequences** (what follows, and how it's enforced).
   - **Site and privacy text:**
     - The site will send these events with `fetch` on page load and on the result buttons. The privacy page (milestone 5) must say so.
     - `whyFree` must mention the counting.
+
+## 33. No statistics and no server, for now
+- Date: 2026-12-21 · Status: accepted (Timo's decision) · Supersedes #26, #31, #32 · Deviates from brief §7 (anonymous statistics) and §9 (one serverless function)
+- **Decision:** The site collects no statistics of any kind: no answer data, no usage counts, no page-view analytics. It has no server. It is static files on Cloudflare Pages, and nothing the page does sends a request anywhere.
+- **Why:**
+  - Answers are sensitive, and Timo doesn't want them stored (#32).
+  - Usage counts alone would still need a server, a database, two extra accounts, secrets, a CSP exception and upkeep, just for numbers that are nice to know but don't change what the site does.
+  - "This site collects nothing" is the simplest and strongest privacy statement. It fits the site's purpose (brief §1).
+- **Alternatives:**
+  - Usage counters on Scaleway + Aiven (#31, #32; built and tested, then removed).
+  - Cloudflare Web Analytics (free, cookieless, page views only; a Cloudflare script and a CSP change).
+  - Umami Cloud.
+- **Consequences:**
+  - Removed: `server/`, its tests, `pg`, `.env.example`, `npm run db:setup`, and the Postgres service in CI.
+  - Kept: `src/i18n/locales.ts`, the language list as a runtime value, which is harmless and useful for a future language switcher.
+  - Milestone 4 is closed without stats; milestone 6 (server-side email) is dropped with it.
+  - The privacy page (milestone 5) can say the site collects nothing; Cloudflare, as host, is the only party that sees requests.
+  - **To add stats later:** the counter version is in git history (commits `ec30a97`, `257150c`, `3e9593e`). Cloudflare Web Analytics is the low-effort alternative.
+  - Timo can delete the Aiven service; nothing was ever written to it.

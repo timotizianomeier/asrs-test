@@ -12,20 +12,17 @@
     "astro": "astro",
     "test": "vitest run",
     "check": "astro check",
-    "test:e2e": "playwright test",
-    "db:setup": "node --env-file=.env server/stats/setup-db.ts"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "astro": "^7.4.11",
-    "jspdf": "^4.2.1",
-    "pg": "^8.23.1"
+    "jspdf": "^4.2.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "@types/pg": "^8.23.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   }

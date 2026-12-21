@@ -9,17 +9,6 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # A throwaway Postgres for the database tests (tests/server/*.db.test.ts),
-    # started next to the job and deleted with it. Like a service in .gitlab-ci.yml.
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: ci-only
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - name: Get the code
         uses: actions/checkout@v7
@@ -43,10 +32,8 @@ jobs:
       - name: Type check
         run: npm run check
 
-      - name: Tests (including the database tests)
+      - name: Tests
         run: npm test
-        env:
-          TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
 
       - name: Build
         run: npm run build
