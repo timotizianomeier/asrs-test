@@ -1,6 +1,5 @@
 /**
- * The languages the site supports, as a runtime list (for checking input,
- * e.g. on the stats server) and as a type. Kept apart from the messages, so
+ * The languages the site supports, as a runtime list and as a type. Kept apart from the messages, so
  * code that only needs the list doesn't pull in all site text.
  * Keep in sync with astro.config.mjs.
  */

@@ -16,8 +16,9 @@ is done.
 
 ## How scoring works
 
-All scoring runs in the browser, so answers never leave the device unless the
-user opts in to share them anonymously. The scoring module is
+All scoring runs in the browser, and answers never leave the device. The site
+only counts how often pages are opened and buttons are used, one number per
+day ([`server/stats/`](server/stats/)). The scoring module is
 [`src/lib/asrs/`](src/lib/asrs/): pure TypeScript with no dependencies.
 
 The 18 questions are answered on Never / Rarely / Sometimes / Often / Very Often,

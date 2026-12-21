@@ -5,9 +5,9 @@
  * The Scaleway adapter (piece 4) translates its event into an HttpRequest,
  * and the store (piece 3) is passed in, so tests can use a fake one.
  *
- * Logs nothing, ever: no request, no answer, no error details (decisions #27).
+ * Logs nothing, ever: no request, no error details (decisions #32).
  */
-import { parseSubmission, toRecord, type StatsRecord } from "./submission";
+import { dayOf, parseEvent, type StatsEvent } from "./events";
 
 export interface HttpRequest {
   readonly method: string;
@@ -22,9 +22,10 @@ export interface HttpResponse {
   readonly body: string;
 }
 
-/** Where rows go. Piece 3 implements it with Postgres; tests use a fake. */
+/** Where counts go. PostgresStore implements it; tests use a fake. */
 export interface StatsStore {
-  save(record: StatsRecord): Promise<void>;
+  /** Add one to `event`'s counter for `day` ("YYYY-MM-DD"). */
+  increment(event: StatsEvent, day: string): Promise<void>;
 }
 
 /** Everything the handler needs from outside, passed in (dependency injection). */
@@ -36,7 +37,7 @@ export interface HandlerDeps {
   readonly now: () => Date;
 }
 
-/** A real body is about 60 bytes; anything far bigger is not from our page. */
+/** A real body is about 25 bytes; anything far bigger is not from our page. */
 export const MAX_BODY_BYTES = 1024;
 
 export async function handleStats(request: HttpRequest, deps: HandlerDeps): Promise<HttpResponse> {
@@ -82,16 +83,16 @@ export async function handleStats(request: HttpRequest, deps: HandlerDeps): Prom
   } catch {
     return respond(400, "Body is not valid JSON", cors);
   }
-  const parsed = parseSubmission(json);
+  const parsed = parseEvent(json);
   if (!parsed.ok) return respond(400, parsed.error, cors);
 
   try {
-    await deps.store.save(toRecord(parsed.submission, deps.now()));
+    await deps.store.increment(parsed.event, dayOf(deps.now()));
   } catch {
-    // Deliberately no details: a database error could quote the row.
+    // Deliberately no details: database errors can contain connection details.
     return respond(500, "Could not save", cors);
   }
-  return respond(204, "", cors); // 204 No Content: saved, nothing to send back
+  return respond(204, "", cors); // 204 No Content: counted, nothing to send back
 }
 
 /** Every response: no caching, no content sniffing, errors as {"error": "..."}. */

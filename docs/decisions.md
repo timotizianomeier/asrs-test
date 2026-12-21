@@ -190,7 +190,7 @@ rejected) · **Consequences** (what follows, and how it's enforced).
 - **Consequences:** The email alone doesn't carry the answers; users who want them download the PDF and attach it themselves. A unit test checks the link stays under 2,000 characters for every band.
 
 ## 26. Stats: EU companies only, Scaleway function + Aiven database, all free
-- Date: 2026-12-09 · Status: accepted · Builds on #15
+- Date: 2026-12-09 · Status: accepted, but it now counts usage events instead of storing answers (#32) · Builds on #15
 - **Decision:** The opt-in answer stats go to one Scaleway Serverless Function (🇫🇷, Node 24) that writes to a Postgres database on Aiven's free plan (🇫🇮, region "Europe"). The function is written in TypeScript and reuses `src/lib/asrs` for checking and scoring. It lives in `server/`; the name `functions/` would be picked up by Cloudflare Pages.
 - **Why:** The answers are health-related. The brief asks for an EU/CH host, and an EU company is outside the US CLOUD Act. Both services are free: Scaleway's function allowance is 1M requests/month, and Aiven's free plan has no time limit and needs no card. TypeScript means the server checks answers with exactly the same rules as the site.
 - **Alternatives:**
@@ -207,21 +207,21 @@ rejected) · **Consequences** (what follows, and how it's enforced).
   - Prices and limits as checked on 2026-12-09.
 
 ## 27. The browser sends only { answers, lang }; the server works out the rest
-- Date: 2026-12-09 · Status: accepted · Deviates from brief (payload `{answers, screener, domains, lang, day}`)
+- Date: 2026-12-09 · Status: superseded by #32 (no answers are sent at all) · Deviated from brief (payload `{answers, screener, domains, lang, day}`)
 - **Decision:** The stats request body is exactly `{ answers: 18 codes 0–4, lang }`. Anything else is rejected, including extra fields. The server scores the answers itself and sets the day (UTC date, no time). It stores one row per submission: answers, screener, the two area counts, lang and day.
 - **Why:** Data minimisation. The scores can be worked out from the answers, so sending them only allows contradictory rows. A day set by the server can't be faked and doesn't depend on the user's clock. The error messages never repeat the input, so nothing sent can end up in a log through an error.
 - **Alternatives:** The brief's payload, with the server checking that the scores match (more code for the same data).
 - **Consequences:** `parseSubmission` and `toRecord` in `server/stats/submission.ts` are pure functions with tests. `LOCALES` is now a runtime list in `src/i18n/locales.ts`, so the server can check `lang` without loading all site text.
 
 ## 28. Opt-in is a button on the result page
-- Date: 2026-12-09 · Status: accepted · Deviates from brief (an unchecked checkbox on the result page)
+- Date: 2026-12-09 · Status: superseded by #32 (nothing to opt in to)
 - **Decision:** After the result is shown, a separate "share my answers anonymously" button, with a short text on exactly what is sent. Nothing is sent unless it is pressed.
 - **Why:** Consent is a separate, deliberate act, given after seeing the result. It isn't a box next to the main button, and the result never depends on it.
 - **Alternatives:** An unchecked checkbox on the result page (the brief), whose ticking then needs a second action to send; a checkbox next to "Show my result" (consent before seeing the result).
 - **Consequences:** The browser tests must show zero requests without the click, and exactly one request with exactly `{answers, lang}` after it.
 
 ## 29. Stats are live on the public test site; test data is deleted before go-live
-- Date: 2026-12-09 · Status: accepted (risk accepted by Timo) · Extends #18
+- Date: 2026-12-09 · Status: superseded by #32 (only usage counts, which can be reset before go-live) · Extended #18
 - **Decision:** Once built, the share button also works on the public test site, before the ASRS permission and the privacy review.
 - **Why:** Timo's choice: it allows testing the whole flow for real.
 - **Alternatives:** Build the button but only switch it on at go-live (a build setting).
@@ -231,7 +231,59 @@ rejected) · **Consequences** (what follows, and how it's enforced).
   - **Go-live checklist: delete all rows.**
 
 ## 30. Page-view analytics postponed
-- Date: 2026-12-09 · Status: accepted · Deviates from brief (cookieless analytics in milestone 4)
+- Date: 2026-12-09 · Status: superseded by #32 (our own usage counters are the analytics)
 - **Decision:** No page-view analytics (Plausible, Umami, …) in milestone 4. Decide it together with the Privacy page in milestone 5.
 - **Why:** It is a separate topic from answer stats. It isn't needed before go-live, and it would add a third party to the CSP (#17).
 - **Consequences:** None until milestone 5.
+
+## 31. Counter table: checked by the database, a writer that can only count
+- Date: 2026-12-21 · Status: accepted
+- **Decision:**
+  - **The table:** `daily_counts (day, event, count)` in `server/stats/schema.sql`, with one row per UTC day and event.
+  - **Database checks:** a CHECK allows only the five event names in `EVENTS` (a test keeps the two lists equal), and `count > 0`.
+  - **The writer:** the function connects as `stats_writer`. It may start a counter (`INSERT`) and raise it (`UPDATE` of `count`, plus `SELECT` to read the old value), and nothing else: it can't delete, change a day or an event, or empty the table.
+  - **The connection** is encrypted and verified against Aiven's CA certificate.
+- **Why:**
+  - **Defence in depth:** even a bug in the code can't store anything but a known event count.
+  - **Least privilege:** a leaked function password can inflate counts, but not erase or rewrite them.
+  - **One statement:** "insert, or add one if it exists" (`ON CONFLICT … DO UPDATE`), so two requests at the same moment can't lose a count.
+  - **Verifying the certificate**, not only encrypting, protects against someone impersonating the database.
+- **Alternatives:**
+  - One admin user for everything.
+  - Read-then-write in two statements (can lose counts).
+  - `sslmode=require` without verification.
+- **Consequences:**
+  - **Setup** is a one-off `npm run db:setup` with the admin credentials in a local `.env` (never committed; `.env.example` shows the shape). It also drops the empty `submissions` table from the answer-rows draft, in case it was created.
+  - **Tests:** the database tests run against a throwaway Postgres in CI, inside a transaction that is rolled back, and act **as `stats_writer`** to prove its rights. Locally they are skipped; in CI a skip fails the run.
+  - **New dependency** for the function only: `pg`.
+  - **`createPool`:**
+    - It requires the CA certificate, so a missing setting fails loudly instead of connecting unencrypted.
+    - It removes every `ssl*` parameter from the URL, because pg would let them override the certificate check.
+    - It listens for pool errors, so a dropped idle connection can't crash the function.
+
+## 32. Usage counts only; answers never leave the browser
+- Date: 2026-12-21 · Status: accepted (Timo's decision) · Supersedes #27–#30 · Deviates from brief §7 (opt-in sharing of answers)
+- **Decision:**
+  - **What is counted:** usage events, each one number per UTC day: `home_viewed`, `test_viewed`, `result_shown`, `email_clicked`, `pdf_downloaded`.
+  - **What is sent:** the browser sends `{ event }` and nothing else. The server adds one to that day's counter.
+  - **What is never sent or stored:** answers, scores, language, IP, time of day, or any identifier. There is no opt-in for sharing answers.
+- **Why:**
+  - Timo wants general website stats (visits, finished tests, email and PDF use), not individual answers, which are sensitive health data.
+  - Counting events needs no data about any person, so the promise "your answers are never sent anywhere" stays true without exceptions.
+  - Our own counters need no third-party script (CSP #17 stays strict) and reuse the EU setup from #26.
+- **Alternatives:**
+  - Opt-in answer rows (#27–#29), dropped.
+  - Answer counters (per question and answer, no rows): no individual data, but still answer-derived.
+  - Umami Cloud (free, EU data region, custom events, but a third-party script and more data than wanted).
+  - Cloudflare Web Analytics (page views only, can't count email/PDF clicks).
+- **Consequences:**
+  - **Limits of the numbers:**
+    - No unique visitors: that would need a cookie or fingerprint.
+    - "Email clicked" means the button was clicked, not that an email was sent.
+    - Bots that run JavaScript, or anyone faking requests, can inflate counts. Accepted: they are rough usage numbers.
+  - **What happens to the earlier stats code:**
+    - The answer-row code (`server/stats/submission.ts`, piece 1, commit `ec30a97`) is removed and replaced by `server/stats/events.ts`.
+    - The handler (piece 2) keeps its checks and calls `increment` instead of `save`.
+  - **Site and privacy text:**
+    - The site will send these events with `fetch` on page load and on the result buttons. The privacy page (milestone 5) must say so.
+    - `whyFree` must mention the counting.

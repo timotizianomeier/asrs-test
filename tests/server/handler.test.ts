@@ -1,23 +1,21 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { NEVER, OFTEN, SOMETIMES } from "../../src/lib/asrs";
 import { handleStats, MAX_BODY_BYTES, type HttpRequest, type StatsStore } from "../../server/stats/handler";
-import type { StatsRecord } from "../../server/stats/submission";
+import type { StatsEvent } from "../../server/stats/events";
 
 const SITE = "https://asrs-test.pages.dev";
-const GOLDEN = [SOMETIMES, SOMETIMES, SOMETIMES, OFTEN, ...Array(14).fill(NEVER)];
 
-/** A fake store: keeps rows in a list instead of a database. */
+/** A fake store: records each increment in a list instead of a database. */
 class MemoryStore implements StatsStore {
-  rows: StatsRecord[] = [];
-  async save(record: StatsRecord) {
-    this.rows.push(record);
+  increments: { event: StatsEvent; day: string }[] = [];
+  async increment(event: StatsEvent, day: string) {
+    this.increments.push({ event, day });
   }
 }
 
 /** A store whose database is "down". */
 const failingStore: StatsStore = {
-  save: async () => {
-    throw new Error("connection refused: row (2,2,2,3,…)");
+  increment: async () => {
+    throw new Error("connection refused: db-host.example:5432");
   },
 };
 
@@ -26,7 +24,7 @@ function request(overrides: Partial<HttpRequest> = {}): HttpRequest {
   return {
     method: "POST",
     headers: { origin: SITE, "content-type": "application/json" },
-    body: JSON.stringify({ answers: GOLDEN, lang: "en" }),
+    body: JSON.stringify({ event: "result_shown" }),
     ...overrides,
   };
 }
@@ -40,13 +38,11 @@ beforeEach(() => {
 });
 
 describe("handleStats: the happy path", () => {
-  test("a valid POST stores exactly one row, scored by the server, and returns 204", async () => {
+  test("a valid POST adds one to today's counter for that event and returns 204", async () => {
     const response = await handleStats(request(), deps());
     expect(response.status).toBe(204);
     expect(response.body).toBe("");
-    expect(store.rows).toEqual([
-      { answers: GOLDEN, screener: 4, inattention: 4, hyperactivityImpulsivity: 0, lang: "en", day: "2026-12-09" },
-    ]);
+    expect(store.increments).toEqual([{ event: "result_shown", day: "2026-12-09" }]);
   });
 
   test("allows our site to read the response (CORS), and nothing is cached", async () => {
@@ -66,7 +62,7 @@ describe("handleStats: the happy path", () => {
     expect(response.status).toBe(204);
     expect(response.headers["Access-Control-Allow-Methods"]).toBe("POST");
     expect(response.headers["Access-Control-Allow-Headers"]).toBe("Content-Type");
-    expect(store.rows).toEqual([]);
+    expect(store.increments).toEqual([]);
   });
 });
 
@@ -81,12 +77,13 @@ describe("handleStats: refusals store nothing", () => {
     ["a form instead of JSON", { headers: { origin: SITE, "content-type": "application/x-www-form-urlencoded" } }, 415],
     ["a body over the size limit", { body: " ".repeat(MAX_BODY_BYTES + 1) }, 413],
     ["broken JSON", { body: "{answers:" }, 400],
-    ["valid JSON, invalid submission", { body: JSON.stringify({ answers: GOLDEN, lang: "en", screener: 6 }) }, 400],
+    ["valid JSON, unknown event", { body: JSON.stringify({ event: "visited" }) }, 400],
+    ["an event with answers attached", { body: JSON.stringify({ event: "result_shown", answers: [2, 2, 2, 3] }) }, 400],
   ])("%s → %i", async (_description, overrides, status) => {
     const response = await handleStats(request(overrides), deps());
     expect(response.status).toBe(status);
     expect(errorOf(response.body)).toBeTruthy();
-    expect(store.rows).toEqual([]);
+    expect(store.increments).toEqual([]);
   });
 
   test("the size limit counts bytes, not characters", async () => {
@@ -100,9 +97,9 @@ describe("handleStats: refusals store nothing", () => {
     expect(response.headers.Allow).toBe("POST, OPTIONS");
   });
 
-  test("a 400 explains what is wrong, using parseSubmission's message", async () => {
-    const response = await handleStats(request({ body: JSON.stringify({ answers: [], lang: "en" }) }), deps());
-    expect(errorOf(response.body)).toMatch(/18 whole numbers/);
+  test("a 400 explains what is wrong, using parseEvent's message", async () => {
+    const response = await handleStats(request({ body: JSON.stringify({ event: "visited" }) }), deps());
+    expect(errorOf(response.body)).toMatch(/event must be one of/);
   });
 });
 
@@ -111,7 +108,7 @@ describe("handleStats: when the database fails", () => {
     const response = await handleStats(request(), { ...deps(), store: failingStore });
     expect(response.status).toBe(500);
     expect(response.body).not.toContain("connection refused");
-    expect(response.body).not.toContain("2,2,2,3");
+    expect(response.body).not.toContain("db-host");
   });
 });
 
