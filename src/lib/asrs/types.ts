@@ -55,10 +55,11 @@ export interface Result {
 }
 
 /**
- * Sources a result figure can cite. Each one gets a full reference on the site.
- * "kessler2005" = the paper as a whole; "kessler2005-table4" = its Table 4.
+ * Sources the site can cite. Each one gets a full reference on the site.
+ * "kessler2005" = the paper as a whole; "kessler2005-table4" = its Table 4;
+ * "asrs-checklist" = the official ASRS-v1.1 checklist (wording, thresholds).
  */
-export type SourceId = "kessler2005" | "kessler2005-table4";
+export type SourceId = "kessler2005" | "kessler2005-table4" | "asrs-checklist";
 
 /** The three screener bands. The sentences for each live in src/i18n/. */
 export type BandId = "low" | "uncertain" | "positive";

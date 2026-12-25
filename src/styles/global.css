@@ -199,3 +199,33 @@ summary {
     animation: none !important;
   }
 }
+
+/* Tables on the About page: readable rows, no fixed widths, so long
+   questions wrap on a phone instead of forcing sideways scrolling. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 0.5rem;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.5rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+thead th {
+  border-bottom-width: 2px;
+}
+
+.references a {
+  overflow-wrap: anywhere; /* long URLs must not push the page wider than a phone */
+}

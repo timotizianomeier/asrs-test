@@ -1,0 +1,16 @@
+---
+// One "Source: …" line with a link, as on the result page
+// (src/scripts/renderResult.ts builds the same line in the browser).
+// Like a Jinja macro: <Source t={t} id="kessler2005" />
+import type { Messages } from "../i18n";
+import type { SourceId } from "../lib/asrs";
+
+interface Props {
+  t: Messages;
+  id: SourceId;
+}
+
+const { t, id } = Astro.props;
+---
+
+<p class="source">{t.result.sourceLabel} <a href={t.sources[id].url}>{t.sources[id].citation}</a></p>

@@ -195,5 +195,66 @@ export const en: Messages = {
   sources: {
     kessler2005: { citation: KESSLER_2005, url: KESSLER_2005_DOI },
     "kessler2005-table4": { citation: `${KESSLER_2005}, Table 4`, url: KESSLER_2005_DOI },
+    "asrs-checklist": {
+      citation: "World Health Organization (2003). Adult ADHD Self-Report Scale (ASRS-v1.1) Symptom Checklist",
+      url: "https://www.hcp.med.harvard.edu/ncs/asrs.php",
+    },
+  },
+
+  about: {
+    pageTitle: "About the ASRS and sources",
+    metaDescription:
+      "What the WHO Adult ADHD Self-Report Scale is, how this site works out the result, what it " +
+      "deliberately doesn't show, and the sources behind every figure.",
+    heading: "About this self-check",
+    whatHeading: "What the ASRS is",
+    whatIs:
+      "The Adult ADHD Self-Report Scale (ASRS v1.1) was developed with the World Health Organization " +
+      "(WHO) by Ronald C. Kessler and colleagues. Its 18 questions correspond to the 18 symptoms of " +
+      "ADHD in the diagnostic manual (DSM-IV): 9 about attention and 9 about hyperactivity and impulsivity.",
+    screener:
+      "Questions 1 to 6 (Part A) are the screener. In the study that developed the scale, these six " +
+      "were chosen statistically as the questions that best predicted a clinical diagnosis.",
+    notADiagnosis:
+      "It is a screening questionnaire, not a diagnosis. A score in the positive range is a good reason " +
+      "to talk to a doctor or psychologist about a proper assessment. A low score doesn't rule ADHD " +
+      "out: in the study, a few people with a clinical diagnosis scored 0 or 1.",
+    scoringHeading: "How the result is worked out",
+    scoringIntro:
+      "Each question has five answers, from Never to Very Often. A question counts as a symptom from " +
+      "a certain answer on: for some questions from Sometimes, for others from Often, as marked on the " +
+      "official checklist.",
+    thresholdCaption: "When each question counts as a symptom",
+    thresholdColumns: { item: "No.", question: "Question", area: "Symptom area", countsFrom: "Counts from" },
+    orMoreOften: "or more often",
+    screenerScore:
+      "The screening score is the number of questions 1 to 6 that count, from 0 to 6. It is the main " +
+      "result. The table shows how often people with and without a clinical ADHD diagnosis scored in " +
+      "each range in the study.",
+    bandCaption: "Screening scores in the study",
+    bandColumns: {
+      range: "Screening score",
+      withDiagnosis: "People with a clinical ADHD diagnosis who scored here",
+      withoutDiagnosis: "People without one who scored here",
+    },
+    areas:
+      "The symptom areas count all 18 questions: how many of the 9 attention questions and of the 9 " +
+      "hyperactivity and impulsivity questions count. They are always shown with their limits, because " +
+      "a self-report count can't establish a diagnosis or tell which type of ADHD someone has.",
+    notShownHeading: "What this site deliberately doesn't show",
+    notShown: [
+      "A total from 0 to 72. The study validated the six-question screener, not a sum of all answers.",
+      "Rankings against other people, such as “you scored higher than 80% of people”. The study " +
+        "provides no such norms, and this site collects no answers to compare with.",
+      "Labels for how strong symptoms are. The screener gives a range, not a degree of ADHD.",
+      "Types of ADHD. A self-report count can't tell which type someone has.",
+    ],
+    sourcesHeading: "Sources",
+    codeHeading: "The code",
+    code:
+      "The site is open source, so anyone can check how answers are scored. Every design decision and " +
+      "its reasons are recorded in the decisions log.",
+    codeLink: "Source code on GitHub (MIT licence)",
+    decisionsLink: "Decisions log",
   },
 };

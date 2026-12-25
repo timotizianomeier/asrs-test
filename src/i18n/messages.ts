@@ -99,4 +99,32 @@ export interface Messages {
 
   /** Full reference for each source a figure can cite. */
   readonly sources: Readonly<Record<SourceId, { readonly citation: string; readonly url: string }>>;
+
+  /** About & sources page (brief 8.4). Every claim carries a source on the page. */
+  readonly about: {
+    readonly pageTitle: string;
+    readonly metaDescription: string;
+    readonly heading: string;
+    readonly whatHeading: string;
+    readonly whatIs: string;
+    readonly screener: string;
+    readonly notADiagnosis: string;
+    readonly scoringHeading: string;
+    readonly scoringIntro: string;
+    readonly thresholdCaption: string;
+    readonly thresholdColumns: { readonly item: string; readonly question: string; readonly area: string; readonly countsFrom: string };
+    /** Follows an answer label: "Sometimes or more often". */
+    readonly orMoreOften: string;
+    readonly screenerScore: string;
+    readonly bandCaption: string;
+    readonly bandColumns: { readonly range: string; readonly withDiagnosis: string; readonly withoutDiagnosis: string };
+    readonly areas: string;
+    readonly notShownHeading: string;
+    readonly notShown: readonly string[];
+    readonly sourcesHeading: string;
+    readonly codeHeading: string;
+    readonly code: string;
+    readonly codeLink: string;
+    readonly decisionsLink: string;
+  };
 }

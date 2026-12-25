@@ -316,3 +316,12 @@ rejected) · **Consequences** (what follows, and how it's enforced).
   - Uses `navigator.clipboard.writeText`, which needs a secure context (HTTPS or localhost) and may be refused. That case is handled and tested.
   - The status line is announced by screen readers without moving focus.
   - It is cleared before each copy, so a second click is announced again.
+
+## 35. About page generated from the scoring data, with the checklist as a second source
+- Date: 2026-12-25 · Status: accepted
+- **Decision:** `/about` (brief 8.4) explains what the ASRS is, how the result is worked out, the limits of the evidence, what the site deliberately doesn't show, the full references and links to the code and this log. Both of its tables are rendered from `ITEMS` and `BANDS`: the threshold per question, and the Table 4 figures per range. Every claim section ends in a source line, using the new `Source.astro` component. A third source was added: the official ASRS-v1.1 checklist (WHO 2003), which is where the wording and the thresholds (shaded boxes) come from.
+- **Why:** Typed-in tables would drift from the code. Generated ones show exactly what the scoring uses. The thresholds' real origin is the checklist, so it should be cited, not only the paper.
+- **Alternatives:** Hand-written tables; citing only Kessler et al. (2005).
+- **Consequences:**
+  - The browser tests compare the rendered tables with `ITEMS` and `BANDS`. They prove the page shows what the code uses; whether the data itself is right is covered by the independent copies in the unit tests (#4).
+  - The checklist URL (Harvard's NCS page) returned 503 when checked on 2026-12-25 from a script. Verify it in a browser before go-live.

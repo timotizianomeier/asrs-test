@@ -19,6 +19,11 @@ test("home page", async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test("about page", async ({ page }) => {
+  await page.goto("/about");
+  await expectNoViolations(page);
+});
+
 test("questionnaire", async ({ page }) => {
   await page.goto("/test");
   await expectNoViolations(page);

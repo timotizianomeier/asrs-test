@@ -1,0 +1,96 @@
+---
+// About & sources (brief 8.4). The two tables are generated from ITEMS and
+// BANDS, the same data the scoring uses, so this page can't drift from the code.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Source from "../components/Source.astro";
+import { getMessages } from "../i18n";
+import { BANDS, ITEMS, type SourceId } from "../lib/asrs";
+import { REPO_URL } from "../site";
+
+const t = getMessages("en");
+const a = t.about;
+const pct = (value: number) => `${value.toFixed(1)}%`;
+const REFERENCES: SourceId[] = ["kessler2005", "asrs-checklist"];
+---
+
+<BaseLayout title={a.pageTitle} locale="en" description={a.metaDescription}>
+  <h1>{a.heading}</h1>
+
+  <h2>{a.whatHeading}</h2>
+  <p>{a.whatIs}</p>
+  <p>{a.screener}</p>
+  <Source t={t} id="kessler2005" />
+  <p>{a.notADiagnosis}</p>
+  <Source t={t} id="kessler2005-table4" />
+
+  <h2>{a.scoringHeading}</h2>
+  <p>{a.scoringIntro}</p>
+  <table>
+    <caption>{a.thresholdCaption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{a.thresholdColumns.item}</th>
+        <th scope="col">{a.thresholdColumns.question}</th>
+        <th scope="col">{a.thresholdColumns.area}</th>
+        <th scope="col">{a.thresholdColumns.countsFrom}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {ITEMS.map((item) => (
+        <tr>
+          <th scope="row">{item.id}</th>
+          <td>{t.items[item.id]}</td>
+          <td>{t.domainNames[item.domain]}</td>
+          <td>{t.answerLabels[item.countsAt]} {a.orMoreOften}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <Source t={t} id="asrs-checklist" />
+
+  <p>{a.screenerScore}</p>
+  <table>
+    <caption>{a.bandCaption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{a.bandColumns.range}</th>
+        <th scope="col">{a.bandColumns.withDiagnosis}</th>
+        <th scope="col">{a.bandColumns.withoutDiagnosis}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {[...BANDS].reverse().map((band) => (
+        <tr>
+          <th scope="row">{t.bands[band.id].title}</th>
+          <td>{pct(band.withDiagnosis)}</td>
+          <td>{pct(band.withoutDiagnosis)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <Source t={t} id="kessler2005-table4" />
+
+  <p>{a.areas}</p>
+  <Source t={t} id="kessler2005" />
+
+  <h2>{t.evidenceHeading}</h2>
+  <ul>{t.evidenceLimitations.map((line) => <li>{line}</li>)}</ul>
+  <Source t={t} id="kessler2005" />
+
+  <h2>{a.notShownHeading}</h2>
+  <ul>{a.notShown.map((line) => <li>{line}</li>)}</ul>
+
+  <h2>{a.sourcesHeading}</h2>
+  <ul class="references">
+    {REFERENCES.map((id) => (
+      <li>{t.sources[id].citation}. <a href={t.sources[id].url}>{t.sources[id].url}</a></li>
+    ))}
+  </ul>
+
+  <h2>{a.codeHeading}</h2>
+  <p>{a.code}</p>
+  <ul>
+    <li><a href={REPO_URL}>{a.codeLink}</a></li>
+    <li><a href={`${REPO_URL}/blob/main/docs/decisions.md`}>{a.decisionsLink}</a></li>
+  </ul>
+</BaseLayout>
