@@ -61,8 +61,11 @@ const parts: { label: string; items: Item[] }[] = [
     <p>{t.actions.note}</p>
     <p class="action-buttons">
       <a class="button" id="email-link" href="#">{t.actions.email}</a>
+      <button type="button" id="copy-button">{t.actions.copy}</button>
       <button type="button" id="pdf-button">{t.actions.pdf}</button>
     </p>
+    <!-- role="status": screen readers announce changes here without moving focus. -->
+    <p id="copy-status" role="status"></p>
   </section>
 </BaseLayout>
 
@@ -72,7 +75,7 @@ const parts: { label: string; items: Item[] }[] = [
   import { getMessages, type Locale } from "../i18n";
   import { scoreAnswers } from "../lib/asrs";
   import { renderResult } from "../scripts/renderResult";
-  import { summaryBlocks, toPlainText } from "../output/resultText";
+  import { formatResultText, summaryBlocks, toPlainText } from "../output/resultText";
   import { buildMailtoLink } from "../output/mailto";
 
   const t = getMessages(document.documentElement.lang as Locale);
@@ -163,6 +166,21 @@ const parts: { label: string; items: Item[] }[] = [
     document.querySelector<HTMLElement>("#instructions")!.hidden = true;
     resultSection.hidden = false;
     resultSection.focus();
+  });
+
+  // "Copy result text": the full text (same as the PDF) to the clipboard.
+  // The browser may refuse (old browser, permissions), so there's a fallback hint.
+  const copyButton = document.querySelector<HTMLButtonElement>("#copy-button")!;
+  const copyStatus = document.querySelector<HTMLElement>("#copy-status")!;
+  copyButton.addEventListener("click", async () => {
+    copyStatus.textContent = ""; // cleared first, so a second click is announced again
+    try {
+      await navigator.clipboard.writeText(formatResultText(finalAnswers, t, new Date()));
+      copyStatus.textContent = t.actions.copied;
+    } catch {
+      // Also lands here if navigator.clipboard doesn't exist (TypeError).
+      copyStatus.textContent = t.actions.copyFailed;
+    }
   });
 
   // "Download PDF": the PDF code (with jsPDF, ~340 KB) is only downloaded

@@ -116,3 +116,39 @@ test("Download PDF: a PDF of the result, built in the browser with code from thi
   expect(requests[0]).toMatch(new RegExp(`^${origin}/_astro/pdf\\.[\\w-]+\\.js$`));
 });
 
+
+/** Golden answers by clicking, then show the result. */
+async function finishGolden(page: Page) {
+  await page.goto("/test");
+  for (let i = 1; i <= 18; i++) await answer(page, i, i <= 3 ? 2 : i === 4 ? 3 : 0);
+  await page.getByRole("button", { name: "Show my result" }).click();
+}
+
+test("Copy result text: the full text with all answers, announced, nothing sent", async ({ page, context }) => {
+  // Headless Chromium only allows clipboard access when granted explicitly.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await finishGolden(page);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+
+  await page.getByRole("button", { name: "Copy result text" }).click();
+
+  await expect(page.getByRole("status")).toHaveText(/^Copied\./);
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Screening score: 4 out of 6");
+  expect(copied).toContain("68.7%");
+  expect(copied).toMatch(/4\. When you have a task .* — Often/); // the answers appendix
+  expect(requests).toEqual([]);
+});
+
+test("Copy result text: if the browser refuses, it says so and points to the PDF", async ({ page }) => {
+  await finishGolden(page);
+  // Simulate a browser that refuses clipboard access.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+
+  await page.getByRole("button", { name: "Copy result text" }).click();
+
+  await expect(page.getByRole("status")).toHaveText(/didn't allow copying.*Download PDF/);
+});

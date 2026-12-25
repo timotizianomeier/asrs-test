@@ -54,6 +54,10 @@ export interface Messages {
     readonly heading: string;
     readonly email: string;
     readonly pdf: string;
+    readonly copy: string;
+    /** Announced to screen readers after copying (role="status"). */
+    readonly copied: string;
+    readonly copyFailed: string;
     readonly note: string;
   };
 

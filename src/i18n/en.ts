@@ -84,10 +84,14 @@ export const en: Messages = {
     heading: "Take your result with you",
     email: "Open in my email app",
     pdf: "Download PDF",
+    copy: "Copy result text",
+    copied: "Copied. You can now paste your result into an email or a message.",
+    copyFailed: "Your browser didn't allow copying. Use “Download PDF” instead.",
     note:
       "The email draft opens in your own email app with a short summary: add your own address " +
-      "and send it to yourself. The PDF has the full result and your answers. Both are created " +
-      "in your browser; nothing is sent to this site.",
+      "and send it to yourself. “Copy result text” copies the full result and your answers, " +
+      "for example to paste into webmail or a message to your doctor. The PDF has the same as a file. " +
+      "All of this happens in your browser; nothing is sent to this site.",
   },
 
   output: {

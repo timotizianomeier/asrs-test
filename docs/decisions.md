@@ -306,3 +306,13 @@ rejected) · **Consequences** (what follows, and how it's enforced).
   - The privacy page (milestone 5) can say the site collects nothing; Cloudflare, as host, is the only party that sees requests.
   - **To add stats later:** the counter version is in git history (commits `ec30a97`, `257150c`, `3e9593e`). Cloudflare Web Analytics is the low-effort alternative.
   - Timo can delete the Aiven service; nothing was ever written to it.
+
+## 34. "Copy result text" button with the full text
+- Date: 2026-12-25 · Status: accepted
+- **Decision:** A third button on the result page copies the full result text, the same as the PDF including all 18 answers, to the clipboard. A `role="status"` line confirms it ("Copied …") or, if the browser refuses, points to the PDF.
+- **Why:** The email button only works if the device has an email app set up. Webmail-only users and work or shared computers often don't, and the click then does nothing. Copying works anywhere text can be pasted: webmail, a patient portal message to a doctor (often without attachments), notes. Nothing leaves the device.
+- **Alternatives:** The short summary only, like the email (less useful to a doctor); no button (PDF only, more steps); a server-side email (dropped with #33).
+- **Consequences:**
+  - Uses `navigator.clipboard.writeText`, which needs a secure context (HTTPS or localhost) and may be refused. That case is handled and tested.
+  - The status line is announced by screen readers without moving focus.
+  - It is cleared before each copy, so a second click is announced again.
